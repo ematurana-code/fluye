@@ -7,6 +7,8 @@ import { carrilesDe } from '../modeler/modeling/comportamientos.js';
 
 const NODO = 'bpmn:FlowNode';
 const nombreDe = (e) => (bo(e).name || '').trim();
+// Nombres comparados sin espacios de más (la IA los normaliza): así no cuenta como cambio.
+const igual = (a, b) => String(a || '').replace(/\s+/g, ' ').trim() === String(b || '').replace(/\s+/g, ' ').trim();
 const docDe = (e) => ((bo(e).documentation || [])[0] || {}).text || '';
 
 // De BPMN al tipo del asistente (los que no tienen equivalente exacto se aproximan; si la IA no los cambia, no se tocan).
@@ -45,7 +47,7 @@ export function extraer(modeler) {
   const raiz = modeler.get('canvas').getRootElement();
   const nodos = reg.filter((e) => !e.waypoints && !e.labelTarget && es(e, NODO) && !es(e, 'bpmn:BoundaryEvent'));
   if (nodos.length < 2) return null;
-  const mapa = new Map(), claveDe = new Map();
+  const mapa = new Map(), claveDe = new Map(), enviados = new Map(); // enviados: clave → nombre que se le mandó a la IA
   const poner = (clave, e) => { mapa.set(clave, e); claveDe.set(e, clave); return clave; };
   const pools = [];
   const contenedores = reg.filter(esPool);
@@ -54,7 +56,8 @@ export function extraer(modeler) {
     const id = poner(`p${i + 1}`, p);
     const carriles = esPool(p) ? carrilesDe(p) : reg.filter((e) => esCarril(e) && e.parent === raiz).sort((a, b) => a.y - b.y);
     const pool = { id, nombre: esPool(p) ? nombreDe(p) || `Proceso ${i + 1}` : nombreDe(raiz) || 'Proceso', carriles: [] };
-    if (carriles.length) carriles.forEach((c, j) => pool.carriles.push({ id: poner(`${id}c${j + 1}`, c), nombre: nombreDe(c) || `Carril ${j + 1}` }));
+    enviados.set(id, pool.nombre);
+    if (carriles.length) carriles.forEach((c, j) => { const cid = poner(`${id}c${j + 1}`, c); const n = nombreDe(c) || `Carril ${j + 1}`; enviados.set(cid, n); pool.carriles.push({ id: cid, nombre: n }); });
     else pool.carriles.push({ id: `${id}c0`, nombre: pool.nombre }); // pool sin carriles: uno virtual
     pools.push(pool);
   });
@@ -66,6 +69,7 @@ export function extraer(modeler) {
   };
   const pasos = nodos.sort((a, b) => a.x - b.x || a.y - b.y).map((e, i) => {
     const clave = poner(`n${i + 1}`, e);
+    enviados.set(clave, nombreDe(e));
     const doc = docDe(e);
     return { clave, tipo: tipoDe(e), nombre: nombreDe(e), carril: carrilDe(e), ...(doc ? { doc } : {}) };
   });
@@ -80,6 +84,7 @@ export function extraer(modeler) {
       mensajes: conexiones.filter((c) => es(c, 'bpmn:MessageFlow')).map(flecha)
     },
     mapa,
+    enviados,
     pasos: pasos.length
   };
 }
@@ -88,7 +93,9 @@ export function extraer(modeler) {
  * Aplica sobre el lienzo las diferencias entre lo leído (mapa) y la estructura nueva (formato de aEsquema).
  * Se llama dentro del comando "ia.aplicar" (un solo paso de deshacer). Devuelve un resumen de lo hecho.
  */
-export function aplicarCambios({ modeling, elementFactory, elementRegistry, commandStack, canvas, moddle }, nueva, mapa) {
+export function aplicarCambios({ modeling, elementFactory, elementRegistry, commandStack, canvas, moddle }, nueva, mapa, enviados = new Map()) {
+  // Solo se renombra lo que la IA cambió respecto de lo que se le mandó (no lo que completó o normalizó).
+  const cambio = (clave, nuevo) => !!nuevo && !igual(nuevo, enviados.has(clave) ? enviados.get(clave) : '');
   const hecho = { agregados: 0, quitados: 0, renombrados: 0, cambiados: 0, flechas: 0 };
   const raiz = canvas.getRootElement();
   const vivo = (e) => !!(e && elementRegistry.get(e.id));
@@ -108,7 +115,7 @@ export function aplicarCambios({ modeling, elementFactory, elementRegistry, comm
       elem.set(p.id, pool);
       hecho.agregados++;
     }
-    if (p.nombre && esPool(pool) && nombreDe(pool) !== p.nombre) { modeling.renombrar(pool, p.nombre); hecho.renombrados++; }
+    if (esPool(pool) && (enviados.has(p.id) ? cambio(p.id, p.nombre) : p.nombre && !igual(nombreDe(pool), p.nombre))) { modeling.renombrar(pool, p.nombre); hecho.renombrados++; }
     if (!esPool(pool)) continue;
     const reales = (p.carriles || []).filter((c) => !/c0$/.test(c.id));
     const existentes = carrilesDe(pool);
@@ -130,7 +137,7 @@ export function aplicarCambios({ modeling, elementFactory, elementRegistry, comm
     }
     for (const c of reales) {
       const l = elem.get(c.id);
-      if (l && c.nombre && nombreDe(l) !== c.nombre) { modeling.renombrar(l, c.nombre); hecho.renombrados++; }
+      if (l && (enviados.has(c.id) ? cambio(c.id, c.nombre) : c.nombre && !igual(nombreDe(l), c.nombre))) { modeling.renombrar(l, c.nombre); hecho.renombrados++; }
     }
   }
 
@@ -166,7 +173,7 @@ export function aplicarCambios({ modeling, elementFactory, elementRegistry, comm
       e = modeling.replaceShape(e, nueva2);
       elem.set(n.clave, e);
       hecho.cambiados++;
-    } else if ((n.nombre || '') !== nombreDe(e)) {
+    } else if (!igual(n.nombre, enviados.has(n.clave) ? enviados.get(n.clave) : nombreDe(e))) {
       modeling.renombrar(e, n.nombre || '');
       hecho.renombrados++;
     }
@@ -212,7 +219,7 @@ export function aplicarCambios({ modeling, elementFactory, elementRegistry, comm
       const x = quiero.get(clave(c.source.id, c.target.id));
       if (!x) { if (vivo(c)) { modeling.removeConnection(c); hecho.flechas++; } continue; }
       quiero.delete(clave(c.source.id, c.target.id));
-      if ((x.nombre || '') !== nombreDe(c)) { modeling.renombrar(c, x.nombre || ''); hecho.renombrados++; }
+      if (!igual(x.nombre, nombreDe(c))) { modeling.renombrar(c, x.nombre || ''); hecho.renombrados++; }
     }
     for (const x of quiero.values()) {
       const c = modeling.connect(elem.get(x.desde), elem.get(x.hasta));
@@ -231,7 +238,7 @@ export class AplicarIAHandler {
   constructor(modeling, elementFactory, elementRegistry, commandStack, canvas, moddle) {
     this._s = { modeling, elementFactory, elementRegistry, commandStack, canvas, moddle };
   }
-  preExecute(ctx) { ctx.hecho = aplicarCambios(this._s, ctx.estructura, ctx.mapa); }
+  preExecute(ctx) { ctx.hecho = aplicarCambios(this._s, ctx.estructura, ctx.mapa, ctx.enviados); }
   execute() { return []; }
   revert() { return []; }
 }

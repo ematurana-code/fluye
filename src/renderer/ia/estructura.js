@@ -65,8 +65,8 @@ export function normalizar(e, { arreglar = true } = {}) {
     if (!nodo.has(a) || !nodo.has(b) || poolDe(a) === poolDe(b) || repetido(mensajes, a, b)) continue;
     mensajes.push([a, b, nombre]);
   }
-  // Una decisión con flechas sin nombre: "Sí" / "No" si son dos (la revisión pide caminos con nombre).
-  for (const x of nodos.filter((n) => n.tipo === 'decision')) {
+  // Una decisión con flechas sin nombre: "Sí" / "No" si son dos (la revisión pide caminos con nombre). Al editar, no.
+  for (const x of arreglar ? nodos.filter((n) => n.tipo === 'decision') : []) {
     const sal = flujos.filter(([a]) => a === x.clave);
     if (sal.length === 2 && sal.every(([, , n]) => !n)) { sal[0][2] = 'Sí'; sal[1][2] = 'No'; }
   }

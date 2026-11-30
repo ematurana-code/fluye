@@ -233,7 +233,7 @@ export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cer
       historial.push({ rol: 'ia', texto: r.respuesta });
       if (!r.xml) { burbuja('ia', r.respuesta); return; }
       if (leido) {
-        const h = editarDiagrama(r.estructura, leido.mapa);
+        const h = editarDiagrama(r.estructura, leido.mapa, leido.enviados);
         const partes = [h.agregados && `${h.agregados} agregado${h.agregados > 1 ? 's' : ''}`, h.quitados && `${h.quitados} quitado${h.quitados > 1 ? 's' : ''}`,
           h.cambiados && `${h.cambiados} con otro tipo`, h.renombrados && `${h.renombrados} renombrado${h.renombrados > 1 ? 's' : ''}`, h.flechas && `${h.flechas} flecha${h.flechas > 1 ? 's' : ''}`].filter(Boolean);
         const meta = el('small', 'fl-ia-meta', `${partes.length ? partes.join(' · ') : 'Sin cambios en el dibujo'} · Ctrl+Z lo deshace · ${r.modelo}`);

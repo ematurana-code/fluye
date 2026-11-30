@@ -327,9 +327,9 @@ function abrirAsistente() {
       cerrar: cerrarAsistente,
       // Editar el diagrama abierto: se lee como estructura y los cambios se aplican en un solo comando (un Ctrl+Z).
       leerDiagrama: () => extraerParaIA(modeler),
-      editarDiagrama: (estructura, mapa) => {
+      editarDiagrama: (estructura, mapa, enviados) => {
         confirmarEdiciones();
-        const ctx = { estructura, mapa };
+        const ctx = { estructura, mapa, enviados };
         modeler.get('commandStack').execute('ia.aplicar', ctx);
         actualizarRevision();
         return ctx.hecho;
