@@ -24,6 +24,8 @@ import Play from './play/Play.js';
 import { htmlParaPdf, pngDelDiagrama, svgDelDiagrama } from './exportar/imagen.js';
 import { wordDelDiagrama } from './exportar/word.js';
 import { htmlInteractivo } from './exportar/web.js';
+import { crearAsistente } from './ui/asistente.js';
+import { GEMINI_API_KEY } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -273,13 +275,68 @@ async function elegirNuevo() {
   const r = await elegirOpcion('¿Qué quieres crear?', 'Un proyecto es otro archivo; una pestaña es otro diagrama dentro de este mismo proyecto.', [
     { valor: 'proyecto', texto: 'Proyecto nuevo' },
     { valor: 'pestana', texto: 'Pestaña nueva en este proyecto' },
-    { valor: 'plantilla', texto: 'Desde una plantilla…' }
+    { valor: 'plantilla', texto: 'Desde una plantilla…' },
+    ...(GEMINI_API_KEY ? [{ valor: 'ia', texto: 'Con IA: describo mi proceso y Fluye lo dibuja…' }] : [])
   ]);
+  if (r === 'ia') return abrirAsistente();
   if (r === 'proyecto') nuevo();
   else if (r === 'pestana') pestanaNueva();
   else if (r === 'plantilla') desdePlantilla();
 }
 $('#btn-nuevo').addEventListener('click', elegirNuevo);
+
+// ----- Crear con IA: chat a la derecha; cada respuesta se abre como proyecto nuevo sin guardar -----
+let asistente = null;
+let iaAplicado = null; // lo último que abrió el asistente (para saber si después se tocó a mano)
+function abrirAsistente() {
+  if (play.activo) return;
+  if (!asistente) {
+    asistente = crearAsistente($('#asistente'), {
+      clave: GEMINI_API_KEY,
+      aplicar: async (xml, nombre) => {
+        // Si lo abierto es lo que armó la IA y nadie lo tocó, el cambio se aplica directo (queda en el mismo archivo si ya
+        // se guardó). Si tiene cambios hechos a mano, se avisa que se pierden; si es otro proyecto, lo de siempre.
+        const deLaIa = iaAplicado && iaAplicado.definiciones === modeler.definiciones;
+        let ruta = null, nombreArchivo = `${nombre || 'Proceso con IA'}.bpmn`;
+        if (deLaIa) {
+          confirmarEdiciones();
+          if (puntoPila() !== iaAplicado.punto) {
+            const r = await preguntar('Cambios hechos a mano', 'Hiciste cambios en este diagrama después de que lo armó la IA. Si sigo, lo vuelve a armar con lo que pediste y esos cambios se pierden.', [
+              { id: 'cancelar', texto: 'Cancelar' }, { id: 'seguir', texto: 'Seguir', clase: 'btn-primary' }
+            ]);
+            if (r !== 'seguir') return false;
+          }
+          ({ ruta } = estado);
+          nombreArchivo = estado.nombre;
+        } else if (!(await confirmarDescarte())) return false;
+        const ok = await cargar(xml, nombreArchivo, ruta);
+        if (ok) {
+          // El armador deja las flechas rectas: Fluye las traza como en las plantillas.
+          const modeling = modeler.get('modeling');
+          for (const c of modeler.get('elementRegistry').filter((e) => e.waypoints)) modeling.layoutConnection(c);
+          modeler.get('commandStack').clear();
+          Object.assign(estado, { guardadoEn: puntoPila(), sucio: true });
+          iaAplicado = { definiciones: modeler.definiciones, punto: puntoPila() };
+          modeler.ajustarVista();
+          actualizarTitulo();
+          actualizarRevision();
+        }
+        return ok;
+      },
+      cerrar: cerrarAsistente
+    });
+  }
+  document.body.classList.add('con-asistente');
+  setTimeout(() => { canvas.resized(); asistente.enfocar(); }, 220);
+}
+function cerrarAsistente() {
+  document.body.classList.remove('con-asistente');
+  setTimeout(() => canvas.resized(), 220);
+}
+if (GEMINI_API_KEY) {
+  $('#btn-ia').hidden = false;
+  $('#btn-ia').addEventListener('click', () => (document.body.classList.contains('con-asistente') ? cerrarAsistente() : abrirAsistente()));
+}
 
 // Otro diagrama en el mismo proyecto (lo mismo que el "+" de las pestañas).
 function pestanaNueva() {

@@ -27,3 +27,6 @@ _sitio/
 
 # Especificación BPMN de la OMG (se descarga de omg.org; no es parte de Fluye)
 docs/referencias/
+
+# Clave de Gemini de este PC (Crear con IA): se inyecta al compilar, nunca va al repositorio
+.gemini-clave

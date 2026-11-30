@@ -27,6 +27,7 @@ jobs:
         run: npm run instalador
         env:
           FLUYE_SALIDA: instalador
+          FLUYE_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
       - name: Publicar la versión con el instalador
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash

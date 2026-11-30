@@ -382,3 +382,43 @@ body.en-play .fl-estado-revision { visibility: hidden; }
   .fl-acciones { margin-left: 0; }
   .fl-acciones .fl-btn > span { display: none; }
 }
+
+/* ---------- Crear con IA (chat a la derecha, en el lugar del panel) ---------- */
+.fl-asistente { display: none; }
+body.con-asistente .fl-propiedades { display: none; }
+body.con-asistente .fl-asistente { display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); min-height: 0; overflow: hidden; }
+body.con-asistente.sin-panel .fl-cuerpo { grid-template-columns: var(--ancho-paleta) 1fr var(--ancho-panel); }
+body.en-play .fl-asistente { display: none !important; }
+#btn-ia.activo, body.con-asistente #btn-ia { background: #DBEAFE; color: var(--primary); }
+.fl-ia-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 14px 14px 12px; border-bottom: 1px solid var(--border); }
+.fl-ia-titulos { display: flex; flex-direction: column; gap: 2px; }
+.fl-ia-mensajes { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.fl-ia-bienvenida p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--text); }
+.fl-ia-sub { font-size: 12px !important; color: var(--text-muted) !important; font-weight: 600; margin: 6px 0 4px !important; }
+.fl-ia-ejemplo { display: block; width: 100%; margin: 0 0 6px; padding: 8px 10px; text-align: left; font: inherit; font-size: 12.5px; line-height: 1.4; color: var(--text); background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.fl-ia-ejemplo:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+.fl-ia-burbuja { max-width: 92%; padding: 9px 11px; border-radius: var(--radius); font-size: 13px; line-height: 1.45; }
+.fl-ia-burbuja p { margin: 0; white-space: pre-wrap; }
+.fl-ia-usuario { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 3px; }
+.fl-ia-ia { align-self: flex-start; background: var(--bg-soft); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 3px; }
+.fl-ia-error { align-self: flex-start; background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
+.fl-ia-meta { display: block; margin-top: 6px; font-size: 11.5px; color: var(--text-muted); }
+.fl-ia-pendientes { margin: 2px 0 0; padding-left: 18px; font-size: 12px; color: #92400E; }
+.fl-ia-estado { padding: 8px 14px; font-size: 12.5px; color: var(--text-muted); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.fl-ia-estado::before { content: ''; width: 12px; height: 12px; border: 2px solid var(--border-strong); border-top-color: var(--primary); border-radius: 50%; animation: fl-ia-girar .8s linear infinite; flex: none; }
+@keyframes fl-ia-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fl-ia-estado::before { animation: none; } }
+.fl-ia-formulario { padding: 10px 14px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.fl-ia-entrada { resize: none; font-size: 13px; line-height: 1.4; }
+.fl-ia-acciones { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fl-ia-enlace { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 12.5px; color: var(--text-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.fl-ia-enlace:hover:not(:disabled) { color: var(--primary); }
+.fl-ia-enlace:disabled { opacity: .5; cursor: default; }
+.fl-ia-aviso { margin: 0; font-size: 11.5px; line-height: 1.35; color: var(--text-soft); }
+.fl-ia-botones { display: flex; gap: 6px; }
+.fl-ia-microfono { display: inline-flex; align-items: center; gap: 5px; }
+.fl-ia-microfono.grabando { background: #FEE2E2; border-color: #DC2626; color: #991B1B; }
+.fl-ia-voz p { font-style: italic; }
+.fl-ia-extremos { display: flex; align-items: center; gap: 4px; }
+.fl-ia-acciones { justify-content: flex-end; }
+.fl-ia-botones .btn { white-space: nowrap; }

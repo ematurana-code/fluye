@@ -1,0 +1,57 @@
+// Una vuelta del asistente: pide la estructura a Gemini, la revisa y, si quedó algo suelto, le pide una corrección
+// (una sola vez, para no gastar la cuota). Devuelve el .bpmn listo para abrir y la estructura para seguir conversando.
+import { pedirEstructura } from './gemini.js';
+import { armarBpmn, problemas } from './estructura.js';
+
+// La estructura ya revisada, en el mismo formato que se le pide a la IA (para pedirle cambios después).
+export function aEsquema(d) {
+  return {
+    nombre: d.nombre,
+    pools: d.pools,
+    nodos: d.nodos.map(({ clave, tipo, nombre, carril, doc }) => ({ clave, tipo, nombre, carril, ...(doc ? { doc } : {}) })),
+    flujos: d.flujos.map(([desde, hasta, nombre]) => ({ desde, hasta, ...(nombre ? { nombre } : {}) })),
+    mensajes: d.mensajes.map(([desde, hasta, nombre]) => ({ desde, hasta, ...(nombre ? { nombre } : {}) }))
+  };
+}
+
+/**
+ * historial: [{ rol: 'usuario' | 'ia', texto }] con el pedido nuevo al final. actual: lo armado antes (aEsquema) o null.
+ * alAvanzar(texto): para mostrar en qué va.
+ */
+export async function conversar({ clave, historial, actual, senal, fetchFn, alAvanzar = () => {} }) {
+  alAvanzar('Pensando el proceso…');
+  const r1 = await pedirEstructura(clave, historial, actual, { senal, fetchFn });
+  let estructura = r1.estructura, modelo = r1.modelo;
+  // Un mensaje de voz queda en el historial como su texto (el audio no se vuelve a mandar).
+  const pedido = historial[historial.length - 1];
+  const transcripcion = pedido && pedido.audio ? String(estructura.transcripcion || '').trim() : '';
+  if (pedido && pedido.audio) { pedido.texto = transcripcion || 'Mensaje de voz.'; delete pedido.audio; }
+  let armado = armarBpmn(estructura);
+  let faltas = armado.xml ? problemas(armado.d) : [];
+  if (armado.xml && faltas.length) {
+    alAvanzar('Revisando que no quede nada suelto…');
+    const correccion = `Revisé el proceso que armaste y tiene estos problemas:\n- ${faltas.join('\n- ')}\nCorrígelos y devuelve la estructura completa.`;
+    try {
+      const r2 = await pedirEstructura(clave, [...historial, { rol: 'ia', texto: JSON.stringify(estructura) }, { rol: 'usuario', texto: correccion }], null, { senal, fetchFn });
+      const armado2 = armarBpmn(r2.estructura);
+      const faltas2 = armado2.xml ? problemas(armado2.d) : null;
+      if (faltas2 && faltas2.length < faltas.length) {
+        estructura = { ...r2.estructura, respuesta: estructura.respuesta || r2.estructura.respuesta };
+        armado = armado2; faltas = faltas2; modelo = r2.modelo;
+      }
+    } catch (e) {
+      if (e.tipo === 'cancelado') throw e;
+      // Si la corrección falla (cuota, red), queda la primera versión: la revisión rápida mostrará lo pendiente.
+    }
+  }
+  return {
+    xml: armado.xml,
+    respuesta: String(estructura.respuesta || (armado.xml ? 'Listo, armé el proceso.' : 'No pude armar un proceso con eso.')).trim(),
+    nombre: armado.d.nombre,
+    estructura: armado.xml ? aEsquema(armado.d) : actual,
+    pendientes: faltas,
+    transcripcion,
+    modelo,
+    pasos: armado.d.nodos.length
+  };
+}

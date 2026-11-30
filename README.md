@@ -23,6 +23,7 @@
 ## Qué hace
 
 - **Dibuja procesos con BPMN 2.0**, el estándar de la OMG: pools, carriles, tareas, decisiones, paralelos, eventos (también en el borde de una tarea: plazos, mensajes, errores), mensajes entre pools, subprocesos, documentos y notas.
+- **Crear con IA:** describe tu proceso escribiendo o hablando, y Fluye lo dibuja con Gemini; después le pides cambios en el mismo chat.
 - **Para presentarlo bien:** fases del proceso a lo ancho del pool, texto libre con formato, encabezado con autor, versión y fecha, imágenes y tus propias figuras.
 - **Play paso a paso:** recorre el proceso como si fuera de verdad. En cada decisión preguntas qué camino sigue (o lo dejas al azar), y avisa si algo se atasca: un paso sin salida, un paralelo que nunca se junta o un mensaje que nunca llega.
 - **Revisión mientras dibujas:** el panel avisa qué falta (inicio, fin, pasos sueltos, decisiones sin pregunta) y te lleva al elemento con un clic.

@@ -1,6 +1,6 @@
 // Empaqueta la interfaz (src/renderer) en dist/renderer con esbuild. Uso: node scripts/build.mjs [--watch]
 import * as esbuild from 'esbuild';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -80,7 +80,11 @@ async function plantillaVisor() {
     .replace('/*FLUYE_JS*/', () => js);
 }
 
+// Clave de Gemini (Crear con IA): de la variable FLUYE_GEMINI_KEY (GitHub Actions) o del archivo .gemini-clave de este PC.
+const claveGemini = (process.env.FLUYE_GEMINI_KEY || (existsSync(join(raiz, '.gemini-clave')) ? readFileSync(join(raiz, '.gemini-clave'), 'utf8') : '')).trim();
+
 const opciones = {
+  define: { __FLUYE_GEMINI__: JSON.stringify(claveGemini) },
   entryPoints: { app: join(raiz, 'src', 'renderer', 'app.js') },
   bundle: true,
   outdir: salida,
