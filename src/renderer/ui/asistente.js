@@ -34,8 +34,8 @@ async function probarClave(k) {
 }
 
 export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cerrar }) {
-  // La clave: la que se pegó en este navegador o, si no hay, la que trae la app compilada.
-  let clave = leerGuardada() || claveCompilada || '';
+  // La clave: la integrada en la app (la de Esteban) o, si la app no trae, la que se pegó en este navegador.
+  let clave = claveCompilada || leerGuardada() || '';
   let historial = [];
   let estructura = null;
   let control = null;
@@ -57,6 +57,8 @@ export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cer
   const btnClave = el('button', 'fl-ia-enlace', 'Clave');
   btnClave.type = 'button';
   btnClave.title = 'Pegar o cambiar la clave de Gemini';
+  // Con la clave integrada en la app, no se muestra (por ahora todos usan esa). Más adelante cada uno podrá poner la suya.
+  btnClave.hidden = !!claveCompilada;
   const extremos = el('div', 'fl-ia-extremos');
   extremos.append(nueva, btnClave, btnCerrar);
   cabecera.append(titulos, extremos);
