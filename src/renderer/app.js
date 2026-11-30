@@ -276,7 +276,7 @@ async function elegirNuevo() {
     { valor: 'proyecto', texto: 'Proyecto nuevo' },
     { valor: 'pestana', texto: 'Pestaña nueva en este proyecto' },
     { valor: 'plantilla', texto: 'Desde una plantilla…' },
-    ...(GEMINI_API_KEY ? [{ valor: 'ia', texto: 'Con IA: describo mi proceso y Fluye lo dibuja…' }] : [])
+    { valor: 'ia', texto: 'Con IA: describo mi proceso y Fluye lo dibuja…' }
   ]);
   if (r === 'ia') return abrirAsistente();
   if (r === 'proyecto') nuevo();
@@ -333,10 +333,9 @@ function cerrarAsistente() {
   document.body.classList.remove('con-asistente');
   setTimeout(() => canvas.resized(), 220);
 }
-if (GEMINI_API_KEY) {
-  $('#btn-ia').hidden = false;
-  $('#btn-ia').addEventListener('click', () => (document.body.classList.contains('con-asistente') ? cerrarAsistente() : abrirAsistente()));
-}
+// Siempre visible: si la app no trae clave, el panel pide pegar una (queda en este navegador).
+$('#btn-ia').hidden = false;
+$('#btn-ia').addEventListener('click', () => (document.body.classList.contains('con-asistente') ? cerrarAsistente() : abrirAsistente()));
 
 // Otro diagrama en el mismo proyecto (lo mismo que el "+" de las pestañas).
 function pestanaNueva() {

@@ -22,7 +22,20 @@ function el(tag, clase, texto) {
  * opciones.clave: la de Gemini. opciones.aplicar(xml, nombre): abre el diagrama (devuelve true si se abrió).
  * opciones.cerrar(): esconde el panel.
  */
-export function crearAsistente(contenedor, { clave, aplicar, cerrar }) {
+const CLAVE_GUARDADA = 'fluye.gemini.clave';
+const leerGuardada = () => { try { return (localStorage.getItem(CLAVE_GUARDADA) || '').trim(); } catch { return ''; } };
+
+// ¿La clave sirve? Se pide la lista de modelos (no gasta la cuota de generar).
+async function probarClave(k) {
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': k } });
+    return r.ok;
+  } catch { return false; }
+}
+
+export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cerrar }) {
+  // La clave: la que se pegó en este navegador o, si no hay, la que trae la app compilada.
+  let clave = leerGuardada() || claveCompilada || '';
   let historial = [];
   let estructura = null;
   let control = null;
@@ -41,8 +54,11 @@ export function crearAsistente(contenedor, { clave, aplicar, cerrar }) {
   btnCerrar.setAttribute('aria-label', 'Cerrar el asistente');
   btnCerrar.innerHTML = icono('cerrar', 16);
   btnCerrar.addEventListener('click', () => cerrar());
+  const btnClave = el('button', 'fl-ia-enlace', 'Clave');
+  btnClave.type = 'button';
+  btnClave.title = 'Pegar o cambiar la clave de Gemini';
   const extremos = el('div', 'fl-ia-extremos');
-  extremos.append(nueva, btnCerrar);
+  extremos.append(nueva, btnClave, btnCerrar);
   cabecera.append(titulos, extremos);
 
   const lista = el('div', 'fl-ia-mensajes');
@@ -81,7 +97,64 @@ export function crearAsistente(contenedor, { clave, aplicar, cerrar }) {
     return b;
   };
 
+  // Pantalla para pegar la clave de Gemini (queda guardada solo en este navegador o en esta app).
+  function vistaClave(motivo = '') {
+    formulario.hidden = true;
+    lista.replaceChildren();
+    const caja = el('div', 'fl-ia-bienvenida fl-ia-clave');
+    caja.appendChild(el('p', 'fl-ia-clave-titulo', 'Conecta tu clave de Gemini'));
+    if (motivo) caja.appendChild(el('p', 'fl-ia-clave-error', motivo));
+    const pasos = el('ol', 'fl-ia-pasos');
+    for (const t of ['Abre Google AI Studio con el botón de abajo.', 'En “Claves de API”, abre tu clave y presiona “Copiar clave” (o crea una nueva: es gratis).', 'Pégala aquí y presiona Guardar.']) pasos.appendChild(el('li', '', t));
+    caja.appendChild(pasos);
+    const ir = el('a', 'btn btn-secondary btn-sm fl-ia-ir', 'Sacar mi clave en Google AI Studio');
+    ir.href = 'https://aistudio.google.com/apikey';
+    ir.target = '_blank';
+    ir.rel = 'noopener noreferrer';
+    caja.appendChild(ir);
+    const campo = el('input', 'form-input fl-ia-campo-clave');
+    campo.type = 'password';
+    campo.autocomplete = 'off';
+    campo.spellcheck = false;
+    campo.placeholder = 'Pega aquí tu clave';
+    campo.setAttribute('aria-label', 'Clave de Gemini');
+    const guardar = el('button', 'btn btn-primary btn-sm', 'Guardar clave');
+    guardar.type = 'button';
+    const fila2 = el('div', 'fl-ia-fila-clave');
+    fila2.append(campo, guardar);
+    caja.appendChild(fila2);
+    const nota = el('p', 'fl-ia-aviso', 'La clave queda guardada solo en este navegador. Con el nivel gratis de Gemini no hay cobros.');
+    caja.appendChild(nota);
+    if (clave) {
+      const volver = el('button', 'fl-ia-enlace', 'Seguir con la clave actual');
+      volver.type = 'button';
+      volver.addEventListener('click', () => { bienvenida(); modoEntrada(); entrada.focus(); });
+      caja.appendChild(volver);
+    }
+    const intentar = async () => {
+      const k = campo.value.trim();
+      if (!k) { campo.focus(); return; }
+      guardar.disabled = true;
+      guardar.textContent = 'Revisando…';
+      const ok = await probarClave(k);
+      guardar.disabled = false;
+      guardar.textContent = 'Guardar clave';
+      if (!ok) { nota.textContent = 'Esa clave no funcionó. Revisa que la copiaste completa.'; nota.classList.add('fl-ia-clave-error'); campo.focus(); return; }
+      try { localStorage.setItem(CLAVE_GUARDADA, k); } catch {}
+      clave = k;
+      bienvenida();
+      modoEntrada();
+      burbuja('ia', 'Listo, la clave funciona. Cuéntame tu proceso o prueba con un ejemplo.');
+      entrada.focus();
+    };
+    guardar.addEventListener('click', intentar);
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); intentar(); } });
+    lista.appendChild(caja);
+    setTimeout(() => campo.focus(), 0);
+  }
+
   function bienvenida() {
+    formulario.hidden = false;
     lista.replaceChildren();
     const caja = el('div', 'fl-ia-bienvenida');
     caja.appendChild(el('p', '', 'Cuéntame el proceso con tus palabras: qué lo inicia, quién hace cada paso, qué se decide y cómo termina. Después puedes pedirme cambios.'));
@@ -140,6 +213,11 @@ export function crearAsistente(contenedor, { clave, aplicar, cerrar }) {
         b.insertBefore(ul, meta);
       }
     } catch (e) {
+      if (e.tipo === 'permiso' || e.tipo === 'clave') {
+        historial.pop();
+        vistaClave('La clave de Gemini no funcionó. Pega una clave válida.');
+        return;
+      }
       if (e.tipo !== 'cancelado') {
         burbuja('error', e.message || 'No se pudo conectar con la IA.');
         console.warn('Crear con IA:', e.intentos || e);
@@ -194,7 +272,9 @@ export function crearAsistente(contenedor, { clave, aplicar, cerrar }) {
     entrada.focus();
   });
 
-  bienvenida();
+  btnClave.addEventListener('click', () => { if (!control && !grabacion) vistaClave(); });
+
+  if (clave) bienvenida(); else vistaClave();
   modoEntrada();
   return { enfocar: () => entrada.focus(), ocupado: () => !!control };
 }
