@@ -18,7 +18,7 @@ export function aEsquema(d) {
  * historial: [{ rol: 'usuario' | 'ia', texto }] con el pedido nuevo al final. actual: lo armado antes (aEsquema) o null.
  * alAvanzar(texto): para mostrar en qué va.
  */
-export async function conversar({ clave, historial, actual, senal, fetchFn, alAvanzar = () => {} }) {
+export async function conversar({ clave, historial, actual, editar = false, senal, fetchFn, alAvanzar = () => {} }) {
   alAvanzar('Pensando el proceso…');
   const r1 = await pedirEstructura(clave, historial, actual, { senal, fetchFn });
   let estructura = r1.estructura, modelo = r1.modelo;
@@ -26,14 +26,16 @@ export async function conversar({ clave, historial, actual, senal, fetchFn, alAv
   const pedido = historial[historial.length - 1];
   const transcripcion = pedido && pedido.audio ? String(estructura.transcripcion || '').trim() : '';
   if (pedido && pedido.audio) { pedido.texto = transcripcion || 'Mensaje de voz.'; delete pedido.audio; }
-  let armado = armarBpmn(estructura);
+  const opciones = { arreglar: !editar };
+  let armado = armarBpmn(estructura, opciones);
   let faltas = armado.xml ? problemas(armado.d) : [];
-  if (armado.xml && faltas.length) {
+  // Al editar no se pide una corrección aparte: se aplica lo que la persona pidió y la revisión rápida muestra el resto.
+  if (armado.xml && faltas.length && !editar) {
     alAvanzar('Revisando que no quede nada suelto…');
     const correccion = `Revisé el proceso que armaste y tiene estos problemas:\n- ${faltas.join('\n- ')}\nCorrígelos y devuelve la estructura completa.`;
     try {
       const r2 = await pedirEstructura(clave, [...historial, { rol: 'ia', texto: JSON.stringify(estructura) }, { rol: 'usuario', texto: correccion }], null, { senal, fetchFn });
-      const armado2 = armarBpmn(r2.estructura);
+      const armado2 = armarBpmn(r2.estructura, opciones);
       const faltas2 = armado2.xml ? problemas(armado2.d) : null;
       if (faltas2 && faltas2.length < faltas.length) {
         estructura = { ...r2.estructura, respuesta: estructura.respuesta || r2.estructura.respuesta };

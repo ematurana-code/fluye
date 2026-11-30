@@ -41,6 +41,7 @@ import {
   TamanoMinimo, UbicacionAutomatica, PoolBajoOtro, AgregarPoolHandler
 } from './modeling/comportamientos.js';
 import { EventosDeBorde, Fases, TextoAjustable } from './modeling/propios.js';
+import { AplicarIAHandler } from '../ia/editar.js';
 import EdicionNombre from './edicion/EdicionNombre.js';
 import MenuRapido from './contexto/MenuRapido.js';
 import ConectarDesdeBorde from './contexto/ConectarDesdeBorde.js';
@@ -59,6 +60,7 @@ class RegistroComandos {
   constructor(commandStack) {
     commandStack.registerHandler('carril.agregar', AgregarCarrilHandler);
     commandStack.registerHandler('pool.agregar', AgregarPoolHandler);
+    commandStack.registerHandler('ia.aplicar', AplicarIAHandler);
   }
 }
 

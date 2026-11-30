@@ -14,7 +14,7 @@ const clave = (v) => texto(v, 40).replace(/[^A-Za-z0-9_]/g, '_') || null;
  * (carriles que no existen, flechas entre pools que en BPMN son mensajes, claves repetidas…).
  * Devuelve { d, avisos } con d en el formato de plantillas/fuentes.mjs (sin col/fila todavía).
  */
-export function normalizar(e) {
+export function normalizar(e, { arreglar = true } = {}) {
   const avisos = [];
   const pools = [];
   const carriles = new Map(); // id -> pool
@@ -74,8 +74,8 @@ export function normalizar(e) {
   const usados = new Set(nodos.map((x) => carriles.get(x.carril).id));
   const poolsFinales = pools.filter((p) => usados.has(p.id) || pools.length === 1);
   const d = { nombre: texto(e && e.nombre) || 'Proceso', pools: poolsFinales, nodos, flujos, mensajes };
-  terminarSueltos(d);
-  unirCaminos(d);
+  // Al editar un diagrama existente no se agrega nada que la persona no pidió.
+  if (arreglar) { terminarSueltos(d); unirCaminos(d); }
   return { d, avisos };
 }
 
@@ -189,8 +189,8 @@ export function ubicar(d) {
 }
 
 /** Estructura de Gemini → .bpmn listo para abrir en Fluye. */
-export function armarBpmn(estructura) {
-  const { d, avisos } = normalizar(estructura);
+export function armarBpmn(estructura, opciones) {
+  const { d, avisos } = normalizar(estructura, opciones);
   if (!d.nodos.length) return { xml: null, avisos: [...avisos, 'La respuesta no trajo pasos.'], d };
   ubicar(d);
   const xml = xmlPlantilla({ id: `ia_${Date.now().toString(36)}`, diagramas: [d] });
@@ -255,6 +255,6 @@ Reglas:
 - Claves cortas y únicas sin espacios (por ejemplo "revisar", "dec_monto"). Los carriles de los pasos deben existir.
 - Entre 3 y 30 pasos. No inventes detalles que no se deduzcan de la descripción; si algo es ambiguo, elige lo más común y dilo en "respuesta".
 - Nunca pongas datos personales (nombres de personas, RUT, correos, teléfonos): usa roles.
-- Si te piden cambios sobre un proceso ya armado, devuelve la estructura COMPLETA actualizada (no solo lo cambiado) y conserva las claves de lo que no cambia.
+- Si te piden cambios sobre un proceso ya armado, devuelve la estructura COMPLETA actualizada (no solo lo cambiado), conserva exactamente las claves, nombres y tipos de todo lo que no te pidieron cambiar, y usa claves nuevas solo para lo que agregues.
 - Si la persona manda un audio, escúchalo: pon en "transcripcion" lo que dijo (fiel, sin muletillas) y arma el proceso con eso.
 - Si lo que escribe la persona no es un proceso, deja "nodos" vacío y en "respuesta" pídele que describa qué pasa, quién lo hace y cómo termina.`;

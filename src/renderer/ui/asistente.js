@@ -33,7 +33,7 @@ async function probarClave(k) {
   } catch { return false; }
 }
 
-export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cerrar }) {
+export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cerrar, leerDiagrama, editarDiagrama }) {
   // La clave: la integrada en la app (la de Esteban) o, si la app no trae, la que se pegó en este navegador.
   let clave = claveCompilada || leerGuardada() || '';
   let historial = [];
@@ -63,6 +63,23 @@ export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cer
   extremos.append(nueva, btnClave, btnCerrar);
   cabecera.append(titulos, extremos);
 
+  // Sobre qué trabaja: el diagrama abierto (aplica solo los cambios) o uno nuevo (arma todo desde cero).
+  let modo = 'nuevo';
+  const selector = el('div', 'fl-ia-modo');
+  selector.setAttribute('role', 'radiogroup');
+  selector.setAttribute('aria-label', 'Sobre qué trabaja la IA');
+  const opcionModo = (valor, texto, titulo) => {
+    const b = el('button', 'fl-ia-modo-opcion', texto);
+    b.type = 'button';
+    b.title = titulo;
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', () => { if (!control && !grabacion) { modo = valor; modoEntrada(); } });
+    selector.appendChild(b);
+    return b;
+  };
+  const btnEste = opcionModo('este', 'Editar este diagrama', 'La IA cambia solo lo que pidas en el diagrama abierto (se deshace con Ctrl+Z)');
+  const btnNuevo = opcionModo('nuevo', 'Crear uno nuevo', 'La IA arma un proceso nuevo desde cero');
+
   const lista = el('div', 'fl-ia-mensajes');
   lista.setAttribute('role', 'log');
   lista.setAttribute('aria-live', 'polite');
@@ -87,7 +104,7 @@ export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cer
   fila.append(botones);
   const aviso = el('p', 'fl-ia-aviso', 'Lo que escribas se envía a Google Gemini. No pongas datos personales ni información confidencial.');
   formulario.append(entrada, fila, aviso);
-  contenedor.append(cabecera, lista, estadoLinea, formulario);
+  contenedor.append(cabecera, selector, lista, estadoLinea, formulario);
 
   const desplazar = () => { lista.scrollTop = lista.scrollHeight; };
   const burbuja = (rol, texto, extra) => {
@@ -181,10 +198,20 @@ export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cer
     microfono.innerHTML = icono('microfono', 15);
     microfono.appendChild(el('span', '', grabando ? `Detener ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}` : 'Hablar'));
     microfono.title = grabando ? 'Terminar y enviar lo que dijiste' : 'Explicar el proceso hablando (se envía el audio a Gemini)';
-    enviar.textContent = ocupado ? 'Cancelar' : estructura ? 'Pedir cambio' : 'Crear diagrama';
+    const hayDiagrama = !!(leerDiagrama && leerDiagrama());
+    if (modo === 'este' && !hayDiagrama) modo = 'nuevo';
+    btnEste.disabled = !hayDiagrama || ocupado || grabando;
+    btnNuevo.disabled = ocupado || grabando;
+    btnEste.setAttribute('aria-checked', String(modo === 'este'));
+    btnNuevo.setAttribute('aria-checked', String(modo === 'nuevo'));
+    btnEste.classList.toggle('activo', modo === 'este');
+    btnNuevo.classList.toggle('activo', modo === 'nuevo');
+    if (!hayDiagrama) btnEste.title = 'Primero abre o dibuja un diagrama con al menos dos pasos';
+    const editando = modo === 'este';
+    enviar.textContent = ocupado ? 'Cancelar' : editando ? 'Aplicar cambio' : 'Crear diagrama';
     enviar.classList.toggle('btn-secondary', ocupado);
     enviar.classList.toggle('btn-primary', !ocupado);
-    entrada.placeholder = estructura ? 'Pide un cambio, por ejemplo: «agrega que finanzas apruebe antes de pagar»' : 'Ej.: Cuando llega una solicitud, el área la revisa y…';
+    entrada.placeholder = editando ? 'Pide un cambio, por ejemplo: «agrega que finanzas apruebe antes de pagar»' : 'Ej.: Cuando llega una solicitud, el área la revisa y…';
   }
 
   async function mandar(audio = null) {
@@ -199,13 +226,24 @@ export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cer
     modoEntrada();
     estadoLinea.hidden = false;
     try {
-      const r = await conversar({ clave, historial, actual: estructura, senal: control.signal, alAvanzar: (t) => { estadoLinea.textContent = t; } });
+      // Editar: se lee lo que está dibujado AHORA (con los cambios hechos a mano) y se aplican solo las diferencias.
+      const leido = modo === 'este' && leerDiagrama ? leerDiagrama() : null;
+      const r = await conversar({ clave, historial, actual: leido ? leido.estructura : null, editar: !!leido, senal: control.signal, alAvanzar: (t) => { estadoLinea.textContent = t; } });
       if (r.transcripcion) { suya.firstChild.textContent = `«${r.transcripcion}»`; suya.classList.add('fl-ia-voz'); }
       historial.push({ rol: 'ia', texto: r.respuesta });
       if (!r.xml) { burbuja('ia', r.respuesta); return; }
+      if (leido) {
+        const h = editarDiagrama(r.estructura, leido.mapa);
+        const partes = [h.agregados && `${h.agregados} agregado${h.agregados > 1 ? 's' : ''}`, h.quitados && `${h.quitados} quitado${h.quitados > 1 ? 's' : ''}`,
+          h.cambiados && `${h.cambiados} con otro tipo`, h.renombrados && `${h.renombrados} renombrado${h.renombrados > 1 ? 's' : ''}`, h.flechas && `${h.flechas} flecha${h.flechas > 1 ? 's' : ''}`].filter(Boolean);
+        const meta = el('small', 'fl-ia-meta', `${partes.length ? partes.join(' · ') : 'Sin cambios en el dibujo'} · Ctrl+Z lo deshace · ${r.modelo}`);
+        burbuja('ia', r.respuesta, meta);
+        return;
+      }
       const abierto = await aplicar(r.xml, r.nombre);
       if (!abierto) { burbuja('ia', 'Armé el proceso, pero no lo abrí para no perder lo que tenías. Vuelve a pedirlo cuando quieras.'); return; }
       estructura = r.estructura;
+      modo = 'este'; // lo que siga son cambios sobre este diagrama
       const meta = el('small', 'fl-ia-meta', `${r.pasos} elementos · ${r.modelo}`);
       const b = burbuja('ia', r.respuesta, meta);
       if (r.pendientes.length) {
@@ -276,7 +314,8 @@ export function crearAsistente(contenedor, { clave: claveCompilada, aplicar, cer
 
   btnClave.addEventListener('click', () => { if (!control && !grabacion) vistaClave(); });
 
+  if (leerDiagrama && leerDiagrama()) modo = 'este';
   if (clave) bienvenida(); else vistaClave();
   modoEntrada();
-  return { enfocar: () => entrada.focus(), ocupado: () => !!control };
+  return { enfocar: () => { modoEntrada(); entrada.focus(); }, ocupado: () => !!control, actualizar: () => { if (!control) modoEntrada(); } };
 }

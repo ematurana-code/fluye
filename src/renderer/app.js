@@ -25,6 +25,7 @@ import { htmlParaPdf, pngDelDiagrama, svgDelDiagrama } from './exportar/imagen.j
 import { wordDelDiagrama } from './exportar/word.js';
 import { htmlInteractivo } from './exportar/web.js';
 import { crearAsistente } from './ui/asistente.js';
+import { extraer as extraerParaIA } from './ia/editar.js';
 import { GEMINI_API_KEY } from './config.js';
 
 const $ = (s) => document.querySelector(s);
@@ -323,8 +324,18 @@ function abrirAsistente() {
         }
         return ok;
       },
-      cerrar: cerrarAsistente
+      cerrar: cerrarAsistente,
+      // Editar el diagrama abierto: se lee como estructura y los cambios se aplican en un solo comando (un Ctrl+Z).
+      leerDiagrama: () => extraerParaIA(modeler),
+      editarDiagrama: (estructura, mapa) => {
+        confirmarEdiciones();
+        const ctx = { estructura, mapa };
+        modeler.get('commandStack').execute('ia.aplicar', ctx);
+        actualizarRevision();
+        return ctx.hecho;
+      }
     });
+    modeler.on(['fluye.abierto', 'commandStack.changed'], () => asistente && asistente.actualizar());
   }
   document.body.classList.add('con-asistente');
   setTimeout(() => { canvas.resized(); asistente.enfocar(); }, 220);

@@ -429,3 +429,7 @@ body.en-play .fl-asistente { display: none !important; }
 .fl-ia-fila-clave { display: flex; gap: 6px; margin-bottom: 8px; }
 .fl-ia-campo-clave { flex: 1; min-width: 0; }
 .fl-ia-clave .fl-ia-enlace { margin-top: 4px; }
+.fl-ia-modo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.fl-ia-modo-opcion { padding: 6px 8px; font: inherit; font-size: 12.5px; color: var(--text-muted); background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.fl-ia-modo-opcion.activo { background: #DBEAFE; border-color: var(--primary); color: var(--primary); font-weight: 600; }
+.fl-ia-modo-opcion:disabled { opacity: .55; cursor: default; }
