@@ -2,7 +2,7 @@
 // con la acción que lo provocó).
 import CommandInterceptor from 'diagram-js/lib/command/CommandInterceptor.js';
 import {
-  ALTO_CABECERA_FASE, bo, cabeceraDe, esActividad, esBorde, esFase, esGrupo, esPool, esTexto, fasesDe, nuevoId
+  ALTO_CABECERA_FASE, bo, cabeceraDe, esActividad, esBorde, esFase, esGrupo, esPool, esSubprocesoExpandido, esTexto, fasesDe, nuevoId
 } from '../tipos.js';
 import { partirLineas } from '../draw/texto.js';
 import { formatoTexto } from '../draw/FluyeRenderer.js';
@@ -232,6 +232,44 @@ export class GruposTransparentes {
       }
       return false;
     });
+  }
+}
+
+// ---------- Pasos tapados por un pool o carril ajeno ----------
+// Algunos archivos (Bizagi y otros) dibujan los pasos de un proceso dentro del área de otro pool (o de un subproceso
+// abierto), que queda encima y se lleva los clics. Si el clic cae en un pool, carril o subproceso abierto y bajo el puntero hay un paso que no es suyo, el clic, el doble
+// clic y el arrastre van a ese paso: todo lo que se ve se puede seleccionar, editar y mover.
+
+const CONTENEDORES = /^(bpmn:Participant|bpmn:Lane|bpmn:Group|fluye:fase)$/;
+
+export class PasosTapados {
+  static $inject = ['eventBus', 'elementRegistry', 'canvas'];
+
+  constructor(eventBus, elementRegistry, canvas) {
+    const dentroDe = (e, a) => { for (let p = e.parent; p; p = p.parent) if (p === a) return true; return false; };
+    const tapado = (contenedor, ev) => {
+      if (!ev || ev.clientX == null) return null;
+      const caja = canvas._container.getBoundingClientRect(), vb = canvas.viewbox();
+      const x = vb.x + (ev.clientX - caja.left) / vb.scale, y = vb.y + (ev.clientY - caja.top) / vb.scale;
+      let mejor = null;
+      for (const e of elementRegistry.getAll()) {
+        if (e.waypoints || e.type === 'label' || !e.parent || CONTENEDORES.test(e.type) || e === contenedor) continue;
+        if (dentroDe(e, contenedor) || dentroDe(contenedor, e)) continue;
+        if (x < e.x || y < e.y || x > e.x + e.width || y > e.y + e.height) continue;
+        if (!mejor || e.width * e.height < mejor.width * mejor.height) mejor = e;
+      }
+      return mejor;
+    };
+    for (const tipo of ['element.mousedown', 'element.click', 'element.dblclick', 'element.contextmenu']) {
+      eventBus.on(tipo, 1500, (evento) => {
+        const { element, originalEvent } = evento;
+        if (!element || !(/^bpmn:(Participant|Lane)$/.test(element.type) || esSubprocesoExpandido(element))) return;
+        const paso = tapado(element, originalEvent);
+        if (!paso) return;
+        eventBus.fire(tipo, { element: paso, gfx: elementRegistry.getGraphics(paso), originalEvent });
+        return false;
+      });
+    }
   }
 }
 

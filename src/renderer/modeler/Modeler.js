@@ -40,7 +40,7 @@ import {
   AgregarCarrilHandler, Carriles, CopiarPegar, CrecimientoAutomatico, FlechasValidas, NombresUnicos, PadreCorrecto, ReglaCrecimiento,
   TamanoMinimo, UbicacionAutomatica, PoolBajoOtro, AgregarPoolHandler
 } from './modeling/comportamientos.js';
-import { EventosDeBorde, Fases, GruposTransparentes, TextoAjustable } from './modeling/propios.js';
+import { EventosDeBorde, Fases, GruposTransparentes, PasosTapados, TextoAjustable } from './modeling/propios.js';
 import { AplicarIAHandler } from '../ia/editar.js';
 import EdicionNombre from './edicion/EdicionNombre.js';
 import MenuRapido from './contexto/MenuRapido.js';
@@ -68,10 +68,11 @@ const ModuloFluye = {
   __init__: [
     'fluyeRenderer', 'fluyeRules', 'recorteConexiones', 'padreCorrecto', 'crecimientoAutomatico', 'reglaCrecimiento',
     'carriles', 'poolBajoOtro', 'tamanoMinimo', 'flechasValidas', 'nombresUnicos', 'ubicacionAutomatica', 'copiarPegar', 'edicionNombre', 'menuRapido', 'conectarDesdeBorde',
-    'registroComandos', 'fases', 'eventosDeBorde', 'textoAjustable', 'gruposTransparentes'
+    'registroComandos', 'fases', 'eventosDeBorde', 'textoAjustable', 'gruposTransparentes', 'pasosTapados'
   ],
   fases: ['type', Fases],
   gruposTransparentes: ['type', GruposTransparentes],
+  pasosTapados: ['type', PasosTapados],
   eventosDeBorde: ['type', EventosDeBorde],
   textoAjustable: ['type', TextoAjustable],
   poolBajoOtro: ['type', PoolBajoOtro],
