@@ -42,8 +42,9 @@ createServer(async (req, res) => {
     let archivo = normalize(join(base, url.slice(prefijo.length)));
     if (!archivo.startsWith(base + sep) && archivo !== base) throw new Error('fuera');
     if ((await stat(archivo)).isDirectory()) archivo = join(archivo, 'index.html');
+    const datos = await readFile(archivo);
     res.writeHead(200, { 'Content-Type': tipos[extname(archivo).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    res.end(await readFile(archivo));
+    res.end(datos);
   } catch {
     res.writeHead(404).end('no encontrado');
   }

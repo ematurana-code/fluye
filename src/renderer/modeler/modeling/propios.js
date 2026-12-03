@@ -2,7 +2,7 @@
 // con la acción que lo provocó).
 import CommandInterceptor from 'diagram-js/lib/command/CommandInterceptor.js';
 import {
-  ALTO_CABECERA_FASE, bo, cabeceraDe, esActividad, esBorde, esFase, esPool, esTexto, fasesDe, nuevoId
+  ALTO_CABECERA_FASE, bo, cabeceraDe, esActividad, esBorde, esFase, esGrupo, esPool, esTexto, fasesDe, nuevoId
 } from '../tipos.js';
 import { partirLineas } from '../draw/texto.js';
 import { formatoTexto } from '../draw/FluyeRenderer.js';
@@ -208,6 +208,29 @@ export class EventosDeBorde extends CommandInterceptor {
     this.reverted('element.updateAttachment', (e) => {
       const f = e.context.shape;
       if (esBorde(f) && f.host) bo(f).attachedToRef = bo(f.host);
+    });
+  }
+}
+
+// ---------- Grupos: solo reciben clics en su borde y en su nombre ----------
+// Un grupo se dibuja encima de lo que encierra (los de Bizagi y otras herramientas vienen en la colaboración, sobre
+// los pools). Con la zona de clic por defecto tapaba los pasos de adentro: no se podían seleccionar ni mover.
+
+export class GruposTransparentes {
+  static $inject = ['eventBus', 'injector'];
+
+  constructor(eventBus, injector) {
+    const interaccion = injector.get('interactionEvents', false);
+    if (!interaccion) return;
+    eventBus.on(['interactionEvents.createHit', 'interactionEvents.updateHit'], 1500, ({ element, gfx }) => {
+      if (!esGrupo(element) || !gfx) return;
+      interaccion.removeHits(gfx);
+      interaccion.createBoxHit(gfx, 'click-stroke', { width: element.width, height: element.height });
+      const nombre = bo(element).categoryValueRef?.value;
+      if (nombre) {
+        interaccion.createBoxHit(gfx, 'all', { width: Math.min(element.width, 16 + nombre.length * 7), height: 22 });
+      }
+      return false;
     });
   }
 }
