@@ -615,7 +615,7 @@ const overlays = modeler.get('overlays');
 function actualizarPista() {
   overlays.remove({ type: 'fl-pista' });
   if (document.body.classList.contains('en-play')) return;
-  const nodos = modeler.get('elementRegistry').filter((e) => !e.waypoints && !e.labelTarget && e.businessObject && e.businessObject.$instanceOf && e.businessObject.$instanceOf('bpmn:FlowNode'));
+  const nodos = modeler.get('elementRegistry').filter((e) => e.parent && !e.waypoints && !e.labelTarget && e.businessObject && e.businessObject.$instanceOf && e.businessObject.$instanceOf('bpmn:FlowNode'));
   if (nodos.length !== 1 || nodos[0].type !== 'bpmn:StartEvent') return;
   const nota = document.createElement('div');
   nota.className = 'fl-pista';

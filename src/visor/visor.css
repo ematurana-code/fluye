@@ -8,6 +8,7 @@ body.en-play .fl-visor .fl-cuerpo { grid-template-columns: 1fr var(--ancho-panel
 /* Arrastrar mueve la vista (mouse o dedo); dos dedos acercan o alejan. */
 .fl-visor .fl-lienzo { cursor: grab; touch-action: none; user-select: none; container-type: inline-size; }
 .fl-visor .fl-lienzo.arrastrando { cursor: grabbing; }
+.fl-visor .fl-lienzo.sobre-marcador:not(.arrastrando) { cursor: pointer; }
 
 /* Barra del Play: si el lienzo es angosto (ventana chica o celular) quedan solo los íconos. */
 .fl-visor .fl-play-barra { max-width: calc(100% - 16px); overflow-x: auto; }

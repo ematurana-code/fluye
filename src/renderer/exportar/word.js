@@ -22,7 +22,7 @@ function carrilDe(registro, e) {
 
 // Pasos en el orden en que se recorren (desde los inicios), y al final lo que no quedó conectado.
 function ordenDelFlujo(registro) {
-  const nodos = registro.filter((e) => !e.waypoints && es(e, 'bpmn:FlowNode'));
+  const nodos = registro.filter((e) => e.parent && !e.waypoints && es(e, 'bpmn:FlowNode')); // sin la raíz (pestaña de un subproceso)
   const inicios = nodos.filter((n) => es(n, 'bpmn:StartEvent')).sort((a, b) => a.y - b.y || a.x - b.x);
   const vistos = new Set(), orden = [];
   const cola = [...inicios];

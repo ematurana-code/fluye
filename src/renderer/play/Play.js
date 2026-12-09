@@ -550,7 +550,8 @@ export default class Play {
   }
 
   _resumen(ok) {
-    const nodos = this.registro.filter((e) => !e.waypoints && es(e, 'bpmn:FlowNode') && !es(e, 'bpmn:BoundaryEvent'));
+    // Sin la raíz del lienzo: en la pestaña de un subproceso es el propio subproceso (el fondo), no un paso.
+    const nodos = this.registro.filter((e) => e.parent && !e.waypoints && es(e, 'bpmn:FlowNode') && !es(e, 'bpmn:BoundaryEvent'));
     const sinPasar = nodos.filter((n) => !this.motor.visitas.has(n));
     const caja = el('div', `fl-bit-resumen ${ok ? 'ok' : 'mal'}`);
     caja.append(el('strong', '', ok ? '✓ El proceso llegó al final' : '✗ El recorrido encontró problemas'));

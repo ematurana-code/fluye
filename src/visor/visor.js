@@ -10,6 +10,7 @@ import { aviso, elegirOpcion } from '../renderer/ui/dialogos.js';
 import { FUENTES } from '../renderer/exportar/imagen.js';
 import { desempaquetar } from '../renderer/exportar/paquete.js';
 import { crearPestanas } from '../renderer/ui/pestanas.js';
+import { es } from '../renderer/modeler/tipos.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -138,21 +139,53 @@ async function iniciar() {
 
   // ----- pestañas: si el archivo trae varios diagramas se puede pasar de uno a otro (solo mirar) -----
   const vistas = new Map();
-  const pestanas = crearPestanas($('#pestanas'), {
-    lista: () => visor.diagramas(),
-    actual: () => visor.indiceDiagrama,
-    ir: async (i) => {
-      if (play.activo) return;
-      const { x, y, width, height } = canvas.viewbox();
-      vistas.set(visor.indiceDiagrama, tocado ? { x, y, width, height } : null);
-      await visor.abrir(datos.bpmn, i);
-      const vista = vistas.get(i);
-      tocado = !!vista;
-      if (vista) canvas.viewbox(vista); else visor.ajustarVista();
-      pestanas.actualizar();
-    }
-  });
+  const irA = async (i) => {
+    if (play.activo) return;
+    const { x, y, width, height } = canvas.viewbox();
+    vistas.set(visor.indiceDiagrama, tocado ? { x, y, width, height } : null);
+    await visor.abrir(datos.bpmn, i);
+    const vista = vistas.get(i);
+    tocado = !!vista;
+    if (vista) canvas.viewbox(vista); else visor.ajustarVista();
+    pestanas.actualizar();
+  };
+  const pestanas = crearPestanas($('#pestanas'), { lista: () => visor.diagramas(), actual: () => visor.indiceDiagrama, ir: irA });
   $('#pestanas').hidden = visor.diagramas().length < 2;
+
+  // ----- el "+" de un subproceso lleva a la pestaña con su detalle, como en la app -----
+  // Un subproceso cerrado tiene su detalle en el diagrama cuyo plano es el propio subproceso; uno reutilizable
+  // (bpmn:CallActivity), en el diagrama del proceso que nombra en calledElement. Un toque sin arrastrar cuenta como clic.
+  const conMarcador = (s) => s.parent && (es(s, 'bpmn:CallActivity') || (es(s, 'bpmn:SubProcess') && s.collapsed !== false));
+  const marcadorEn = (cx, cy) => {
+    const r = lienzo.getBoundingClientRect(), vb = canvas.viewbox();
+    const x = vb.x + (cx - r.left) / vb.scale, y = vb.y + (cy - r.top) / vb.scale;
+    const margen = Math.max(12, 8 / vb.scale);
+    return visor.get('elementRegistry').filter(conMarcador).find((s) => {
+      const fondo = s.y + s.height;
+      return Math.abs(x - (s.x + s.width / 2)) <= margen && y <= fondo && fondo - y <= 22 + margen - 12;
+    });
+  };
+  const indiceDetalle = (s) => {
+    const destino = es(s, 'bpmn:CallActivity') ? s.businessObject.calledElement : s.businessObject.id;
+    const id = destino && typeof destino === 'object' ? destino.id : destino;
+    return id ? ((visor.definiciones && visor.definiciones.diagrams) || []).findIndex((d) => d.plane && d.plane.bpmnElement && d.plane.bpmnElement.id === id) : -1;
+  };
+  let toque = null;
+  lienzo.addEventListener('pointerdown', (e) => { toque = punteros.size === 1 && !enControl(e.target) ? { x: e.clientX, y: e.clientY } : null; });
+  lienzo.addEventListener('pointerup', (e) => {
+    const t = toque;
+    toque = null;
+    if (!t || play.activo || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) return;
+    const s = marcadorEn(e.clientX, e.clientY);
+    if (!s) return;
+    const i = indiceDetalle(s);
+    if (i < 0) aviso('El detalle de este subproceso no viene en esta página.', 'info', 4000);
+    else if (i !== visor.indiceDiagrama) irA(i);
+  });
+  lienzo.addEventListener('pointermove', (e) => {
+    if (punteros.size || play.activo) return;
+    lienzo.classList.toggle('sobre-marcador', !!marcadorEn(e.clientX, e.clientY));
+  });
 
   new ResizeObserver(() => {
     canvas.resized();

@@ -45,7 +45,7 @@ const dentro = (p, c) => p.x >= c.x && p.x <= c.x + c.width && p.y >= c.y && p.y
 export function extraer(modeler) {
   const reg = modeler.get('elementRegistry');
   const raiz = modeler.get('canvas').getRootElement();
-  const nodos = reg.filter((e) => !e.waypoints && !e.labelTarget && es(e, NODO) && !es(e, 'bpmn:BoundaryEvent'));
+  const nodos = reg.filter((e) => e !== raiz && !e.waypoints && !e.labelTarget && es(e, NODO) && !es(e, 'bpmn:BoundaryEvent'));
   if (nodos.length < 2) return null;
   const mapa = new Map(), claveDe = new Map(), enviados = new Map(); // enviados: clave → nombre que se le mandó a la IA
   const poner = (clave, e) => { mapa.set(clave, e); claveDe.set(e, clave); return clave; };

@@ -15,7 +15,7 @@ const esFinal = (e) => es(e, 'bpmn:EndEvent') || !siguientes(e).length || !!e.bu
 
 /** @returns {any[][]} cada grupo son los pasos de un ciclo sin salida, en el orden en que se recorren */
 export function ciclosSinSalida(elementos) {
-  const nodos = new Set(elementos.filter((e) => !e.waypoints && !e.labelTarget && es(e, 'bpmn:FlowNode')));
+  const nodos = new Set(elementos.filter((e) => e.parent && !e.waypoints && !e.labelTarget && es(e, 'bpmn:FlowNode')));
   for (const e of [...nodos]) for (const s of siguientes(e)) nodos.add(s); // los eventos de borde también son pasos
 
   // Lo que puede llegar a un final: se parte de los finales y se camina hacia atrás.
