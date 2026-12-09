@@ -2,7 +2,8 @@
 import { esAnotacion, esDato, esNodo } from '../tipos.js';
 
 const TIPO = 'fl-borde';
-const conectable = (el) => el && !el.waypoints && (esNodo(el) || esDato(el) || esAnotacion(el));
+// La raíz del lienzo no se conecta: en la pestaña de un subproceso la raíz es el subproceso y el fondo vacío es él.
+const conectable = (el) => el && el.parent && !el.waypoints && (esNodo(el) || esDato(el) || esAnotacion(el));
 
 export default class ConectarDesdeBorde {
   static $inject = ['eventBus', 'overlays', 'connect', 'directEditing'];
@@ -22,6 +23,7 @@ export default class ConectarDesdeBorde {
     eventBus.on(['drag.init', 'connect.start', 'create.start', 'shape.move.start'], () => { this._arrastrando = true; this._ocultar(); });
     eventBus.on(['drag.cleanup'], () => { this._arrastrando = false; });
     eventBus.on(['shape.removed', 'commandStack.changed', 'directEditing.activate'], () => this._ocultar());
+    eventBus.on('diagram.clear', () => { clearTimeout(this._timer); this._actual = null; }); // al cambiar de pestaña
 
     this._conectar = (evento, el) => {
       evento.preventDefault();

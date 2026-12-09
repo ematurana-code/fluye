@@ -557,7 +557,7 @@ export default class Play {
     caja.append(el('strong', '', ok ? '✓ El proceso llegó al final' : '✗ El recorrido encontró problemas'));
     const datos = el('ul');
     const plural = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
-    datos.append(el('li', '', plural(this.fase, 'fase recorrida', 'fases recorridas')), el('li', '', plural(this.motor.decisiones, 'decisión tomada', 'decisiones tomadas')));
+    datos.append(el('li', '', plural(this.fase, 'paso recorrido', 'pasos recorridos')), el('li', '', plural(this.motor.decisiones, 'decisión tomada', 'decisiones tomadas')));
     if (this.motor.problemas.length) datos.append(el('li', '', `${this.motor.problemas.length} problema(s) marcados en rojo`));
     if (sinPasar.length) {
       const nombres = sinPasar.slice(0, 4).map(nombreDe).join(', ') + (sinPasar.length > 4 ? '…' : '');

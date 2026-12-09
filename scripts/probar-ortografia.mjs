@@ -14,7 +14,8 @@ const temporal = mkdtempSync(join(tmpdir(), 'fluye-ortografia-'));
 const PUERTO = 9337;
 const resultado = {};
 
-const proc = spawn(join(raiz, 'node_modules', 'electron', 'dist', 'electron.exe'), ['.', `--remote-debugging-port=${PUERTO}`],
+// Con FLUYE_EXE=<ruta de Fluye.exe> prueba el programa instalado en vez del Electron de desarrollo.
+const proc = spawn(process.env.FLUYE_EXE || join(raiz, 'node_modules', 'electron', 'dist', 'electron.exe'), [...(process.env.FLUYE_EXE ? [] : ['.']), `--remote-debugging-port=${PUERTO}`],
   { cwd: raiz, env: { ...process.env, FLUYE_OCULTO: '1', FLUYE_DATOS: join(temporal, 'datos') }, stdio: 'ignore' });
 try {
   let pagina = null;

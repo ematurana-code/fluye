@@ -499,6 +499,11 @@ $('#zoom-ajustar').addEventListener('click', () => { modeler.ajustarVista(); act
 $('#zoom-valor').addEventListener('click', () => { canvas.zoom(1); actualizarZoom(); });
 modeler.on('canvas.viewbox.changed', actualizarZoom);
 
+// El teclado del lienzo (Supr, flechas, Ctrl+C/V/A) solo escucha cuando el lienzo tiene el foco. El menú rápido y la
+// edición del nombre desaparecen al usarse y dejan el foco en la página: al cambiar la selección o el diagrama se le
+// devuelve al lienzo (restoreFocus solo actúa si el foco está en la página, nunca se lo quita a un campo).
+modeler.on(['selection.changed', 'commandStack.changed', 'directEditing.complete', 'directEditing.cancel'], () => canvas.restoreFocus());
+
 // ----- atajos -----
 window.addEventListener('keydown', (e) => {
   if (!e.ctrlKey || document.body.classList.contains('en-play') || hayDialogoAbierto()) return;

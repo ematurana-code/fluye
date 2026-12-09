@@ -51,6 +51,23 @@ function puntoDeMensaje(conexion, figura, otro) {
 const tapado = (figura, x1, x2, y) => ((figura.parent && figura.parent.children) || []).some((h) => h !== figura && !h.waypoints && !h.labelTarget &&
   !es(h, 'bpmn:Lane') && !es(h, 'bpmn:Participant') && !String(h.type).startsWith('fluye:') && h.width && h.x < x2 && h.x + h.width > x1 && h.y < y && h.y + h.height > y);
 
+// Lo mismo en vertical: ¿algún paso del mismo pool corta la línea x entre y1 e y2 (sin contar a `fuera`)?
+const tapadoV = (figura, x, y1, y2, fuera = []) => ((figura.parent && figura.parent.children) || []).some((h) => h !== figura && !fuera.includes(h) &&
+  !h.waypoints && !h.labelTarget && !es(h, 'bpmn:Lane') && !es(h, 'bpmn:Participant') && !String(h.type).startsWith('fluye:') && h.width &&
+  h.x < x && h.x + h.width > x && h.y < Math.max(y1, y2) && h.y + h.height > Math.min(y1, y2));
+
+// Salida de una compuerta hacia otra altura: primero vertical por su punta (v:h). Si esa columna la corta otro paso
+// (por ejemplo, un paso agregado después en otro carril) y la salida derecha está libre, sale por la derecha y sube o
+// baja en la columna del destino (h:v), siempre que ese camino tampoco choque.
+function puntaTapada(origen, destino) {
+  const o = getMid(origen), d = getMid(destino);
+  if (!tapadoV(origen, o.x, o.y, d.y, [destino])) return false;
+  const recto = (origen.outgoing || []).some((c) => c.target && c.target !== destino && es(c, 'bpmn:SequenceFlow') &&
+    asTRBL(c.target).left >= asTRBL(origen).right - 5 && Math.abs(getMid(c.target).y - o.y) <= 20);
+  if (recto) return false;
+  return !tapado(origen, asTRBL(origen).right, d.x, o.y) && !tapadoV(destino, d.x, o.y, d.y, [origen]);
+}
+
 const mensajeAbajo = (f) => [...(f.incoming || []), ...(f.outgoing || [])].some((c) => es(c, 'bpmn:MessageFlow') &&
   (c.source === f ? c.target : c.source) && getMid(c.source === f ? c.target : c.source).y > getMid(f).y);
 const corrido = (f, dx) => { const m = getMid(f); return mensajeAbajo(f) ? { x: m.x + Math.max(-f.width / 3, Math.min(f.width / 3, dx)), y: m.y } : m; };
@@ -73,7 +90,8 @@ function preferidos(origen, destino) {
     };
     const salidas = (origen.outgoing || []).filter((c) => es(c, 'bpmn:SequenceFlow') && c.target && porArriba(c.target));
     if (porArriba(destino) && salidas.length <= 1) return ['h:v'];
-    return masCercanoDelMismoLado(origen, destino, origen.outgoing || [], 'target') ? ['h:h'] : ['v:h'];
+    if (masCercanoDelMismoLado(origen, destino, origen.outgoing || [], 'target')) return ['h:h'];
+    return puntaTapada(origen, destino) ? ['h:v'] : ['v:h'];
   }
   if (esCompuerta(destino) && aLaDerecha && distinto) {
     return masCercanoDelMismoLado(destino, origen, destino.incoming || [], 'source') ? ['h:h'] : ['h:v'];

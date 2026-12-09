@@ -12,11 +12,12 @@ import { CDP, sleep } from './cdp.mjs';
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUERTO = 9334;
 const captura = process.argv[2];
-const electron = join(raiz, 'node_modules', 'electron', 'dist', 'electron.exe');
+// Con FLUYE_EXE=<ruta de Fluye.exe> prueba el programa instalado en vez del Electron de desarrollo.
+const electron = process.env.FLUYE_EXE || join(raiz, 'node_modules', 'electron', 'dist', 'electron.exe');
 const temporal = mkdtempSync(join(tmpdir(), 'fluye-prueba-'));
 const archivo = join(temporal, 'Prueba ñandú áéíóú.bpmn');
 
-const proc = spawn(electron, ['.', `--remote-debugging-port=${PUERTO}`], {
+const proc = spawn(electron, [...(process.env.FLUYE_EXE ? [] : ['.']), `--remote-debugging-port=${PUERTO}`], {
   cwd: raiz, env: { ...process.env, FLUYE_OCULTO: '1', FLUYE_DATOS: join(temporal, 'datos') }, stdio: 'ignore'
 });
 let pagina = null;

@@ -15,6 +15,7 @@ body.en-play .fl-visor .fl-cuerpo { grid-template-columns: 1fr var(--ancho-panel
 @container (max-width: 760px) {
   .fl-play-btn span, .fl-play-estado, .fl-play-sep { display: none; }
   .fl-play-btn { padding: 0 10px; }
+  #play-reproducir, .fl-play-modo { min-width: 0; }
 }
 
 @media (max-width: 768px) {

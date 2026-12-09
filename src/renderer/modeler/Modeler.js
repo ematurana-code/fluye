@@ -103,7 +103,9 @@ export default class Modeler {
     this.moddle = new BpmnModdle();
     this.definiciones = null;
     this.diagrama = new Diagram({
-      canvas: { container: contenedor, deferUpdate: false },
+      // autoFocus: si el foco quedó en la página (por ejemplo después de usar el menú rápido, que desaparece al
+      // hacer clic), el lienzo lo recupera al pasar sobre un elemento; así Supr, las flechas y Ctrl+C siguen funcionando.
+      canvas: { container: contenedor, deferUpdate: false, autoFocus: true },
       gridSnapping: { active: true },
       modules: [
         { moddle: ['value', this.moddle] },
