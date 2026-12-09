@@ -28,6 +28,11 @@ jobs:
         env:
           FLUYE_SALIDA: instalador
           FLUYE_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # latest.yml (versión, nombre y huella SHA-512 del instalador) es lo que consultan los Fluye instalados para
+      # actualizarse solos: sin él no se enteran de la versión nueva.
+      - name: Revisar que esté latest.yml
+        shell: bash
+        run: test -f instalador/latest.yml && cat instalador/latest.yml
       - name: Publicar la versión con el instalador
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
@@ -35,9 +40,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" instalador/Fluye-Instalar-*.exe --clobber
+            gh release upload "$GITHUB_REF_NAME" instalador/Fluye-Instalar-*.exe instalador/latest.yml --clobber
           else
-            gh release create "$GITHUB_REF_NAME" instalador/Fluye-Instalar-*.exe \
+            gh release create "$GITHUB_REF_NAME" instalador/Fluye-Instalar-*.exe instalador/latest.yml \
               --title "Fluye ${GITHUB_REF_NAME#v}" \
               --notes "Instalador para Windows 10 y 11 (64 bits). Se instala para tu usuario, sin pedir administrador. Si Windows muestra «Windows protegió su PC», pincha «Más información» y luego «Ejecutar de todas formas»."
           fi

@@ -784,6 +784,8 @@ archivo.alPedir(async (accion, dato) => {
     abrir(dato);
   }
   if (accion === 'menu-ortografia') mostrarMenuOrtografia(dato);
+  // El programa instalado bajó una versión nueva: se instala sola al cerrar Fluye.
+  if (accion === 'actualizacion-lista' && typeof dato === 'string') aviso(`Fluye ${dato} ya se descargó: se instala sola la próxima vez que cierres Fluye.`, 'info', 9000);
 });
 
 window.addEventListener('resize', () => canvas.resized());

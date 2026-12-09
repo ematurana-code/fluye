@@ -263,6 +263,20 @@ ipcMain.on('ventana:cerrar', () => {
   ventana?.close();
 });
 
+// Actualizaciones automáticas: solo en el programa instalado (no al probar con `npm start` ni en las pruebas automáticas,
+// salvo que FLUYE_ACTUALIZACIONES indique de dónde sacarlas). Ver actualizar.js.
+async function actualizaciones() {
+  const prueba = process.env.FLUYE_OCULTO === '1' || !!process.env.FLUYE_DATOS;
+  if (!process.env.FLUYE_ACTUALIZACIONES && (!app.isPackaged || prueba)) return;
+  try {
+    const modulo = await import(pathToFileURL(join(aqui, '..', '..', 'dist', 'main', 'actualizar.cjs')).href);
+    const { iniciarActualizaciones } = modulo.iniciarActualizaciones ? modulo : modulo.default;
+    iniciarActualizaciones((version) => ventana?.webContents.send('pedido', 'actualizacion-lista', version));
+  } catch (e) {
+    console.error('No se pudieron activar las actualizaciones:', e.message);
+  }
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -273,6 +287,6 @@ if (!app.requestSingleInstanceLock()) {
     const ruta = buscarArchivo(args);
     if (ruta) ventana.webContents.send('pedido', 'abrir-ruta', ruta);
   });
-  app.whenReady().then(prepararOrtografia).then(crearVentana);
+  app.whenReady().then(prepararOrtografia).then(crearVentana).then(actualizaciones);
   app.on('window-all-closed', () => app.quit());
 }

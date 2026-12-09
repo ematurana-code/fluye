@@ -128,6 +128,14 @@ const opciones = {
   ]
 };
 
+// Actualizaciones automáticas (proceso principal): electron-updater va empaquetado adentro, así el instalador no
+// necesita node_modules. Electron lo pone el propio programa.
+await esbuild.build({
+  entryPoints: [join(raiz, 'src', 'main', 'actualizar.js')],
+  outfile: join(raiz, 'dist', 'main', 'actualizar.cjs'),
+  bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'], logLevel: 'warning'
+});
+
 if (vigilar) {
   const ctx = await esbuild.context(opciones);
   await ctx.watch();
