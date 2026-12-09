@@ -177,8 +177,9 @@
         <di:waypoint x="702" y="255" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_atencion_intermedia_f0_5" bpmnElement="atencion_intermedia_f0_5">
-        <di:waypoint x="890" y="158" />
-        <di:waypoint x="890" y="405" />
+        <di:waypoint x="913" y="135" />
+        <di:waypoint x="957" y="135" />
+        <di:waypoint x="957" y="405" />
         <di:waypoint x="1000" y="405" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_atencion_intermedia_f0_6" bpmnElement="atencion_intermedia_f0_6">
@@ -188,8 +189,9 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_atencion_intermedia_f0_7" bpmnElement="atencion_intermedia_f0_7">
         <di:waypoint x="1120" y="405" />
-        <di:waypoint x="1230" y="405" />
-        <di:waypoint x="1230" y="158" />
+        <di:waypoint x="1164" y="405" />
+        <di:waypoint x="1164" y="135" />
+        <di:waypoint x="1207" y="135" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_atencion_intermedia_f0_8" bpmnElement="atencion_intermedia_f0_8">
         <di:waypoint x="1120" y="555" />

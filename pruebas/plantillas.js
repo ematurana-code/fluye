@@ -60,7 +60,7 @@ export async function probarPlantillas(fluye, play, { vueltas = 25 } = {}) {
 
 // Dibujo prolijo: ninguna flecha pasa por encima de otra figura y dos flechas no salen ni llegan montadas
 // por el mismo punto de una figura (salvo en las compuertas paralelas, donde se juntan a propósito).
-function revisarDibujo(elementos) {
+export function revisarDibujo(elementos) {
   const fallas = [];
   const nombre = (e) => (e.businessObject && e.businessObject.name) || e.type.replace('bpmn:', '');
   const figuras = elementos.filter((e) => !e.waypoints && !e.labelTarget && e.width && !/Participant|Lane/.test(e.type) && e.parent);

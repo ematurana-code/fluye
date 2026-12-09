@@ -3,6 +3,7 @@
 // /pruebas/   -> pruebas/ (modelos MIWG)
 // /plantillas/ -> plantillas/ (procesos prearmados de la galería)
 // /bizagi/    -> ../evidencia/bizagi (exportaciones reales de Bizagi)
+// /ia/        -> ../evidencia/fluye-ia (resultados de scripts/evaluar-ia.mjs)
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
@@ -15,6 +16,7 @@ const rutas = [
   ['/ejemplos/', join(raiz, 'ejemplos')],
   ['/plantillas/', join(raiz, 'plantillas')],
   ['/bizagi/', join(raiz, '..', 'evidencia', 'bizagi')],
+  ['/ia/', join(raiz, '..', 'evidencia', 'fluye-ia')],
   ['/', join(raiz, 'dist', 'renderer')]
 ];
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json',
@@ -33,6 +35,14 @@ async function listarBpmn(dir, prefijo) {
 createServer(async (req, res) => {
   try {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // Las pruebas de la IA guardan aquí la imagen de cada proceso (solo .png dentro de /ia/).
+    if (req.method === 'PUT' && /^\/ia\/[\w-]+\/[\w-]+\.png$/.test(url)) {
+      const { writeFile } = await import('node:fs/promises');
+      const partes = [];
+      for await (const p of req) partes.push(p);
+      await writeFile(join(raiz, '..', 'evidencia', 'fluye-ia', url.slice(4)), Buffer.concat(partes));
+      return res.writeHead(204).end();
+    }
     if (url === '/pruebas/lista.json') {
       const lista = [...await listarBpmn(join(raiz, '..', 'evidencia', 'bizagi'), '/bizagi/'), ...await listarBpmn(join(raiz, 'pruebas'), '/pruebas/')];
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

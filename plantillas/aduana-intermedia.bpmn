@@ -234,8 +234,9 @@
         <di:waypoint x="1547" y="285" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_aduana_intermedia_f0_11" bpmnElement="aduana_intermedia_f0_11">
-        <di:waypoint x="1570" y="308" />
-        <di:waypoint x="1570" y="435" />
+        <di:waypoint x="1593" y="285" />
+        <di:waypoint x="1637" y="285" />
+        <di:waypoint x="1637" y="435" />
         <di:waypoint x="1680" y="435" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_aduana_intermedia_f0_12" bpmnElement="aduana_intermedia_f0_12">

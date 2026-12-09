@@ -188,8 +188,9 @@
         <di:waypoint x="1207" y="405" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_ventas_intermedia_f0_8" bpmnElement="ventas_intermedia_f0_8">
-        <di:waypoint x="1230" y="428" />
-        <di:waypoint x="1230" y="555" />
+        <di:waypoint x="1253" y="405" />
+        <di:waypoint x="1297" y="405" />
+        <di:waypoint x="1297" y="555" />
         <di:waypoint x="1340" y="555" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_ventas_intermedia_f0_9" bpmnElement="ventas_intermedia_f0_9">
@@ -199,8 +200,9 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_ventas_intermedia_f0_10" bpmnElement="ventas_intermedia_f0_10">
         <di:waypoint x="1460" y="555" />
-        <di:waypoint x="1570" y="555" />
-        <di:waypoint x="1570" y="428" />
+        <di:waypoint x="1504" y="555" />
+        <di:waypoint x="1504" y="405" />
+        <di:waypoint x="1547" y="405" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DI_ventas_intermedia_f0_11" bpmnElement="ventas_intermedia_f0_11">
         <di:waypoint x="1460" y="705" />

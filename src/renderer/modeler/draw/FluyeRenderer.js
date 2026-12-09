@@ -324,6 +324,11 @@ export default class FluyeRenderer extends BaseRenderer {
     const pool = esPool(el);
     const CABECERA = cabeceraDe(pool ? el : el.parent);
     const forma = this._rect(padre, w, h, 0, pool ? c.fill : 'none', c.stroke, pool ? 1.6 : 1.1);
+    // Pool cerrado (un participante de afuera, sin proceso: cliente, proveedor): el nombre va al centro, sin cabecera.
+    if (pool && !bo(el).processRef && !el.sinCabecera && !(el.children || []).some((h) => !h.labelTarget && !h.waypoints)) {
+      dibujarTexto(padre, bo(el).name, { x: 12, y: 4, ancho: w - 24, alto: h - 8 }, { tamano: 13, peso: 600, color: COLORES.texto, maxLineas: 2 });
+      return forma;
+    }
     if (pool && !el.sinCabecera) {
       const cab = svgCreate('rect');
       svgAttr(cab, { x: 0, y: 0, width: CABECERA, height: h, fill: c.cabecera || COLORES.contenedor.cabecera, stroke: c.stroke, 'stroke-width': 1.6 });
@@ -442,6 +447,27 @@ export function posicionNombreConexion(conexion, nombre) {
   const ancho = Math.min(130, medir(nombre || '', 11) + 10);
   const lineas = Math.max(1, Math.ceil((medir(nombre || '', 11) + 10) / 130));
   const alto = lineas * 14 + 4;
+  // Un mensaje lleva el nombre a la mitad de su tramo más largo (casi siempre, el espacio entre los pools), al costado.
+  if (es(conexion, 'bpmn:MessageFlow') && w.length >= 2) {
+    let p = w[0], q = w[1];
+    for (let i = 1; i < w.length; i++) if (Math.hypot(w[i].x - w[i - 1].x, w[i].y - w[i - 1].y) > Math.hypot(q.x - p.x, q.y - p.y)) { p = w[i - 1]; q = w[i]; }
+    let mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+    // Con un pool cerrado en un extremo, el nombre va cerca de ese pool (en el margen que deja el pool de al lado).
+    const cerrado = es(conexion.target, 'bpmn:Participant') ? w[w.length - 1] : es(conexion.source, 'bpmn:Participant') ? w[0] : null;
+    const tramo = cerrado === w[0] ? [w[0], w[1]] : cerrado ? [w[w.length - 1], w[w.length - 2]] : null;
+    if (tramo && Math.abs(tramo[0].x - tramo[1].x) < 1 && Math.abs(tramo[1].y - tramo[0].y) > 60) {
+      return { x: tramo[0].x + 6, y: tramo[0].y + Math.sign(tramo[1].y - tramo[0].y) * 26 - alto / 2, ancho, alto };
+    }
+    // Si el tramo cruza el espacio entre los dos pools, el nombre va al medio de ese espacio (no sobre un borde).
+    const poolDe = (e) => { while (e && !es(e, 'bpmn:Participant')) e = e.parent; return e; };
+    const ps = poolDe(conexion.source), pt = poolDe(conexion.target);
+    if (ps && pt && ps !== pt && Math.abs(q.x - p.x) < 1) {
+      const [arriba, abajo] = ps.y < pt.y ? [ps, pt] : [pt, ps];
+      const y1 = arriba.y + arriba.height, y2 = abajo.y;
+      if (y2 > y1 && Math.min(p.y, q.y) <= y1 + 1 && Math.max(p.y, q.y) >= y2 - 1) my = (y1 + y2) / 2;
+    }
+    return Math.abs(q.x - p.x) >= Math.abs(q.y - p.y) ? { x: mx - ancho / 2, y: my - alto - 3, ancho, alto } : { x: mx + 6, y: my - alto / 2, ancho, alto };
+  }
   const [a, b] = w;
   const largo = Math.hypot(b.x - a.x, b.y - a.y);
   if (largo < 34) {

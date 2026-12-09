@@ -5,10 +5,13 @@ import { armarBpmn, problemas } from './estructura.js';
 
 // La estructura ya revisada, en el mismo formato que se le pide a la IA (para pedirle cambios después).
 export function aEsquema(d) {
+  // Un carril oculto (pool sin carriles) no se le muestra a la IA: sus pasos van en el pool.
+  const oculto = new Map();
+  for (const p of d.pools) for (const c of p.carriles) if (c.oculto) oculto.set(c.id, p.id);
   return {
     nombre: d.nombre,
-    pools: d.pools,
-    nodos: d.nodos.map(({ clave, tipo, nombre, carril, doc }) => ({ clave, tipo, nombre, carril, ...(doc ? { doc } : {}) })),
+    pools: d.pools.map((p) => ({ id: p.id, nombre: p.nombre, ...(p.externo ? { externo: true } : {}), carriles: p.carriles.filter((c) => !c.oculto).map(({ id, nombre }) => ({ id, nombre })) })),
+    nodos: d.nodos.map(({ clave, tipo, nombre, carril, doc }) => ({ clave, tipo, nombre, carril: oculto.get(carril) || carril, ...(doc ? { doc } : {}) })),
     flujos: d.flujos.map(([desde, hasta, nombre]) => ({ desde, hasta, ...(nombre ? { nombre } : {}) })),
     mensajes: d.mensajes.map(([desde, hasta, nombre]) => ({ desde, hasta, ...(nombre ? { nombre } : {}) }))
   };

@@ -449,6 +449,7 @@ const play = new Play(modeler, {
 });
 window.fluyePlay = play; // acceso para pruebas desde la consola
 window.fluyeExportar = { svgDelDiagrama, pngDelDiagrama, htmlParaPdf, wordDelDiagrama, htmlInteractivo };
+window.fluyeRevisar = revisarDiagrama; // pruebas: pruebas/ia.js cuenta lo que la revisión rápida marcaría
 $('#btn-play').addEventListener('click', async () => {
   if (play.activo) return play.salir();
   const r = await play.iniciar((opciones) => elegirOpcion('¿Desde qué inicio?', 'El diagrama tiene varios eventos de inicio. Elige por dónde empezar el recorrido.', opciones.map((o) => ({ valor: o.elemento, texto: o.texto }))));
