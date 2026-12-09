@@ -65,6 +65,13 @@ export default class MenuRapido {
         action: { click: (_e, x) => this._eventBus.fire('fluye.subproceso.abrir', { elemento: x }) }
       };
     }
+    // Subproceso reutilizable: lleva a la pestaña del proceso que llama.
+    if (es(el, 'bpmn:CallActivity')) {
+      entradas['subproceso.abrir'] = {
+        group: 'editar', html: boton(GLIFOS.subproceso), title: 'Abrir el subproceso: ir a la pestaña del proceso que llama',
+        action: { click: (_e, x) => this._eventBus.fire('fluye.subproceso.abrir', { elemento: x }) }
+      };
+    }
     // Evento en el borde de una tarea: un plazo que vence, un mensaje o un error mientras se hace (camino alternativo).
     if (esActividad(el)) {
       entradas['agregar.borde'] = {

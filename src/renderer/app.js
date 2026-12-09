@@ -631,15 +631,24 @@ modeler.on('fluye.abierto', () => queueMicrotask(actualizarPista));
 modeler.on('fluye.abierto', actualizarRevision);
 
 // ----- subprocesos: el detalle de un subproceso cerrado va en su propia pestaña (se crea la primera vez) -----
-// Se abre desde el menú rápido de la figura o con un clic en su marcador "+".
+// Se abre desde el menú rápido de la figura o con un clic en su marcador "+". Un subproceso reutilizable
+// (bpmn:CallActivity) lleva a la pestaña que dibuja el proceso que nombra en calledElement, si está en el archivo.
+const conMarcador = (el) => el && (es(el, 'bpmn:CallActivity') || (es(el, 'bpmn:SubProcess') && el.collapsed !== false));
 function abrirSubproceso(el) {
-  if (!el || !es(el, 'bpmn:SubProcess') || el.collapsed === false) return;
+  if (!conMarcador(el)) return;
+  if (es(el, 'bpmn:CallActivity')) {
+    const destino = el.businessObject.calledElement;
+    const i = destino ? modeler.indiceSubproceso(typeof destino === 'string' ? destino : destino.id) : -1;
+    if (i < 0) aviso('Este subproceso reutilizable no tiene pestaña propia en el archivo: el proceso que llama no está dibujado aquí.', 'info', 5000);
+    else if (i !== (modeler.indiceDiagrama || 0)) operarDiagrama(() => modeler.irADiagrama(i), { cambia: false });
+    return;
+  }
   const existe = modeler.indiceSubproceso(el.businessObject.id) >= 0;
   operarDiagrama(() => modeler.abrirSubproceso(el.businessObject.id), { cambia: !existe });
 }
 modeler.on('fluye.subproceso.abrir', ({ elemento }) => abrirSubproceso(elemento));
 modeler.on('element.click', ({ element: el, originalEvent: ev }) => {
-  if (!ev || !el || !es(el, 'bpmn:SubProcess') || el.collapsed === false) return;
+  if (!ev || !conMarcador(el)) return;
   const caja = canvas.getContainer().getBoundingClientRect(), vb = canvas.viewbox();
   const x = vb.x + (ev.clientX - caja.left) / vb.scale, y = vb.y + (ev.clientY - caja.top) / vb.scale;
   const fondo = el.y + el.height;

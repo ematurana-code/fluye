@@ -19,7 +19,9 @@ const poolDe = (e) => {
 
 /** @returns {{ texto: string, elemento?: any }[]} */
 export function revisarDiagrama(elementos) {
-  const nodos = elementos.filter((e) => !e.waypoints && !e.labelTarget && es(e, 'bpmn:FlowNode') && !es(e, 'bpmn:BoundaryEvent'));
+  // Sin la raíz del lienzo (no tiene padre): en la pestaña de un subproceso es el propio subproceso, que es el fondo y
+  // no un paso; sus flechas están en la pestaña de arriba.
+  const nodos = elementos.filter((e) => e.parent && !e.waypoints && !e.labelTarget && es(e, 'bpmn:FlowNode') && !es(e, 'bpmn:BoundaryEvent'));
   const obs = [];
   if (!nodos.length) return obs;
   // Inicio y fin por cada pool que tenga pasos (un pool vacío, que solo recibe mensajes, no los necesita).
@@ -68,7 +70,7 @@ export function revisarDiagrama(elementos) {
 
 /** Números del diagrama para el resumen del panel. */
 export function contarDiagrama(elementos) {
-  const nodos = elementos.filter((e) => !e.waypoints && !e.labelTarget);
+  const nodos = elementos.filter((e) => e.parent && !e.waypoints && !e.labelTarget);
   return {
     pasos: nodos.filter(esActividad).length,
     decisiones: nodos.filter((e) => es(e, 'bpmn:ExclusiveGateway', 'bpmn:InclusiveGateway') && salidas(e).length > 1).length,
